@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0078d4"><meta name="apple-mobile-web-app-capable" content="yes"><title>医療情報技師 | FE合格作戦</title><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./cert_quiz.css"><style>[hidden]{display:none!important}.medical-feedback p{white-space:pre-wrap;overflow-wrap:anywhere}.medical-note{font-size:.85rem;line-height:1.6}.medical-import pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.78rem}.medical-import input[type=file]{max-width:100%}#bar{height:100%;background:var(--accent)}.cert-form input[type=number]{padding:10px;max-width:100%}</style></head><body>
+<div class="app-shell cert-shell"><header class="app-header"><div><p class="eyebrow">FE合格作戦｜資格別問題</p><h1>医療情報技師</h1></div><a class="cert-home" href="./index.html">HOME</a></header><main>
+<section id="setupView" class="cert-view"><div class="hero-card"><p class="mode-kicker">TRE-Medical Quiz</p><h2>医療情報技師 合格対策</h2><p>一問一答・全選択肢の解説・誤答復習</p></div>
+<div class="stats-card cert-form"><h3>学習条件</h3>
+<div class="cert-field"><label for="subject">科目</label><select id="subject"><option value="all">全科目</option><option value="it">情報処理技術系</option><option value="his">医療情報システム系</option><option value="med">医学・医療系</option></select></div>
+<div class="cert-field"><label for="kind">問題種別</label><select id="kind"><option value="all">すべて</option><option value="past">過去問のみ</option><option value="original">独自問題のみ</option></select></div>
+<div class="cert-field"><label for="year">年度</label><select id="year"><option value="all">全年度</option></select></div>
+<div class="cert-field"><label for="mode">出題方法</label><select id="mode"><option value="random">ランダム</option><option value="wrong">誤答のみ</option></select></div>
+<div class="cert-field"><label for="count">出題数</label><input type="number" id="count" min="1" max="24" value="10" inputmode="numeric"></div>
+<p id="preview" class="cert-info" aria-live="polite"></p><button id="start" class="primary full">出題開始</button><button id="resume" class="secondary full" hidden>前回の続きから再開</button></div>
+<div class="stats-card cert-form"><h3>学習状況</h3><div id="stats"></div><p id="storageStatus" class="cert-info" role="status"></p></div>
+<details class="stats-card cert-form medical-import"><summary>過去問データを端末に登録</summary><p class="medical-note">著作権者の許可または利用条件により端末への登録が可能なデータのみ取り込んでください。公開リポジトリには登録しません。端末のブラウザ内にのみ保存します。出典と年度を必ず記録してください。患者情報・職場の非公開情報は登録しないでください。</p><label><input id="rights" type="checkbox"> 利用条件を確認しました</label><label for="import">JSONファイル</label><input id="import" type="file" accept=".json,application/json"><p id="importStatus" class="cert-info" role="status"></p><p class="medical-note">形式例（正答は0始まり、科目は it / his / med）：</p><pre>[{"id":"past-2025-1","subject":"it","year":2025,"source":"資料名・問題番号","category":"分野","question":"問題文","options":["選択肢1","選択肢2"],"correct":[0],"explanations":["選択肢1の解説","選択肢2の解説"]}]</pre></details>
+<p class="cert-info">初期収録問題は独自問題です。公式過去問ではありません。練習結果は本試験の合否を保証しません。</p></section>
+<section id="quizView" class="cert-view" hidden><div id="progress" class="cert-toolbar"></div><div class="cert-progress"><div id="bar"></div></div><article class="question-card cert-question"><div class="meta"><span id="badge" class="badge"></span><span id="topic" class="badge soft"></span></div><p id="source" class="cert-info"></p><h2 id="question"></h2><p id="instruction" class="cert-info"></p><div id="options" class="options"></div></article><button id="answer" class="primary full">回答・解説を見る</button><div id="feedback" class="stats-card cert-form cert-answer-body medical-feedback" aria-live="polite" hidden></div><button id="next" class="primary full" hidden>次の問題へ</button><button id="pause" class="secondary full">中断して学習条件へ</button></section>
+<section id="resultView" class="cert-view" hidden><div class="stats-card cert-form"><h2>演習結果</h2><p id="summary" class="cert-summary-score"></p><div id="breakdown"></div></div><button id="retry" class="primary full">誤答復習の設定へ</button><button id="returnSetup" class="secondary full">学習条件へ</button></section>
+</main></div><script src="./medical_questions.js"></script><script>(function engine(){
+"use strict";
+const $=id=>document.getElementById(id), names={it:"情報処理技術系",his:"医療情報システム系",med:"医学・医療系"},key="medicalquiz-v1",bank=window.MEDICAL_QUESTIONS||[];
+const read=()=>{try{return JSON.parse(localStorage.getItem(key)||"{}")}catch(e){return {}}};
+let data=read(),custom=Array.isArray(data.custom)?data.custom:[],history=data.history||{},session=data.session||null,selected=new Set();
+const save=()=>{try{localStorage.setItem(key,JSON.stringify({custom,history,session}));$("storageStatus").textContent="学習履歴はこの端末に保存されます。"}catch(e){$("storageStatus").textContent="端末保存に失敗しました。画面を閉じると履歴が失われる可能性があります。"}};
+const all=()=>[...bank,...custom], display=(id)=>{for(const v of ["setupView","quizView","resultView"])$(v).hidden=v!==id;window.scrollTo(0,0)};
+const el=(tag,t,cls)=>{const n=document.createElement(tag);if(t!=null)n.textContent=t;if(cls)n.className=cls;return n};
+const shuffled=arr=>{const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const equal=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+const sourceLabel=q=>q.kind==="past"?`${q.year}年度 過去問（利用者登録）・${q.source}`:"オリジナル練習問題";
+function pool(){return all().filter(q=>($("subject").value==="all"||q.subject===$("subject").value)&&($("kind").value==="all"||q.kind===$("kind").value)&&($("year").value==="all"||String(q.year)===$("year").value)&&($("mode").value!=="wrong"||(history[q.id]&&history[q.id].lastCorrect===false)))}
+function refresh(){
+const prior=$("year").value;$("year").replaceChildren(new Option("全年度","all"));for(const y of [...new Set(custom.map(q=>q.year))].sort((a,b)=>b-a))$("year").add(new Option(y+"年度",String(y)));if([...$("year").options].some(o=>o.value===prior))$("year").value=prior;
+const available=pool().length;$("preview").textContent=`対象 ${available}問（実際の過去問 ${custom.length}問／独自問題 ${bank.length}問）`;$("count").max=String(Math.max(1,available));$("start").disabled=!available;
+$("resume").hidden=!session||session.done;
+$("stats").replaceChildren();for(const [s,n] of Object.entries(names)){const h=all().filter(q=>q.subject===s).map(q=>history[q.id]).filter(Boolean), attempts=h.reduce((a,v)=>a+v.attempts,0), correct=h.reduce((a,v)=>a+v.correct,0);$("stats").append(el("p",`${n}：${attempts} 回答／正答率 ${attempts?Math.round(correct/attempts*100)+"%":"－"}／誤答復習 ${h.filter(v=>!v.lastCorrect).length}問`))}
+}
+function start(){
+if(session&&!session.done&&!window.confirm("中断中の演習を終了して新規開始しますか？"))return;
+const count=Math.max(1,Math.min(pool().length,Math.floor(Number($("count").value)||10)));const chosen=shuffled(pool()).slice(0,count);
+session={ids:chosen.map(q=>q.id),index:0,answers:{},done:false,draft:[]};selected=new Set();save();render();
+}
+function render(){
+const q=all().find(q=>q.id===session.ids[session.index]);if(!q){session=null;save();refresh();display("setupView");return}
+const saved=session.answers[q.id], locked=!!saved;selected=new Set(locked?saved.selected:session.draft||[]);
+display("quizView");$("progress").textContent=`第 ${session.index+1} / ${session.ids.length} 問　正解 ${Object.values(session.answers).filter(a=>a.ok).length}問`;$("bar").style.width=((session.index+(locked?1:0))/session.ids.length*100)+"%";
+$("badge").textContent=names[q.subject];$("topic").textContent=q.category;$("source").textContent=sourceLabel(q);$("question").textContent=q.question;$("instruction").textContent=q.correct.length===1?"1つ選択してください。":`${q.correct.length}つ選択してください。`;
+$("options").replaceChildren();q.options.forEach((v,i)=>{const b=el("button",null,"option-btn"+(selected.has(i)?" selected":""));b.type="button";b.disabled=locked;b.setAttribute("aria-pressed",String(selected.has(i)));b.append(el("span",String(i+1),"choice-letter"),el("span",v));b.onclick=()=>{if(q.correct.length===1)selected=new Set([i]);else if(selected.has(i))selected.delete(i);else if(selected.size<q.correct.length)selected.add(i);session.draft=[...selected];save();render()};$("options").append(b)});
+$("answer").hidden=locked;$("answer").disabled=selected.size!==q.correct.length;$("feedback").hidden=!locked;$("next").hidden=!locked;
+if(locked){$("feedback").replaceChildren(el("h3",saved.ok?"正解":"不正解"),el("p","正解："+q.correct.map(i=>`${i+1}. ${q.options[i]}`).join("／"),"cert-answer"));q.options.forEach((v,i)=>{$("feedback").append(el("p",`${q.correct.includes(i)?"○":"×"} ${i+1}. ${v}：${q.explanations[i]}`))});$("next").textContent=session.index+1===session.ids.length?"結果を見る":"次の問題へ"}
+}
+function answer(){
+const q=all().find(q=>q.id===session.ids[session.index]);if(!q||session.answers[q.id]||selected.size!==q.correct.length)return;
+const a=[...selected],ok=equal(a,q.correct);session.answers[q.id]={selected:a,ok};const h=history[q.id]||{attempts:0,correct:0};h.attempts++;if(ok)h.correct++;h.lastCorrect=ok;history[q.id]=h;save();render();
+}
+function result(){
+session.done=true;save();const answers=Object.values(session.answers),correct=answers.filter(a=>a.ok).length;$("summary").textContent=`${correct} / ${session.ids.length}問正解（${Math.round(correct/session.ids.length*100)}%）`;$("breakdown").replaceChildren();
+for(const [s,n] of Object.entries(names)){const qs=session.ids.map(id=>all().find(q=>q.id===id)).filter(q=>q&&q.subject===s);if(qs.length)$("breakdown").append(el("p",`${n}：${qs.filter(q=>session.answers[q.id]?.ok).length}/${qs.length}問`))}
+display("resultView");
+}
+function validate(raw){
+if(!Array.isArray(raw)||!raw.length||raw.length>1000)throw Error("1～1000問のJSON配列を指定してください。");
+const ids=new Set(all().map(q=>q.id));return raw.map((q,i)=>{
+const str=v=>typeof v==="string"&&v.trim().length>0&&v.length<=12000;
+if(!q||typeof q.id!=="string"||!/^past-[A-Za-z0-9_-]{1,80}$/.test(q.id)||ids.has(q.id)||!Object.hasOwn(names,q.subject)||!Number.isInteger(q.year)||q.year<2000||q.year>2100||!str(q.source)||!str(q.category)||!str(q.question)||!Array.isArray(q.options)||q.options.length<2||q.options.length>6||!q.options.every(str)||!Array.isArray(q.correct)||!q.correct.length||q.correct.length>=q.options.length||new Set(q.correct).size!==q.correct.length||!q.correct.every(n=>Number.isInteger(n)&&n>=0&&n<q.options.length)||!Array.isArray(q.explanations)||q.explanations.length!==q.options.length||!q.explanations.every(str))throw Error(`${i+1}問目の形式・ID・正答・出典を確認してください。`);
+ids.add(q.id);return {id:q.id,subject:q.subject,year:q.year,source:q.source,category:q.category,question:q.question,options:q.options,correct:q.correct,explanations:q.explanations,kind:"past"};
+})
+}
+$("import").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>8*1024*1024)throw Error("8MB以下のJSONファイルを指定してください。");if(!$("rights").checked)throw Error("利用条件の確認欄を選択してください。");const added=validate(JSON.parse(await f.text()));custom=[...custom,...added];save();$("importStatus").textContent=`${added.length}問を端末内に登録しました。`;refresh()}catch(err){$("importStatus").textContent=err.message}finally{e.target.value=""}};
+for(const id of ["subject","kind","year","mode"])$(id).onchange=refresh;
+$("start").onclick=start;$("resume").onclick=render;$("answer").onclick=answer;$("next").onclick=()=>{if(session.index+1>=session.ids.length)result();else{session.index++;session.draft=[];save();render()}};
+for(const id of ["pause","returnSetup"])$(id).onclick=()=>{refresh();display("setupView")};$("retry").onclick=()=>{$("subject").value="all";$("kind").value="all";$("year").value="all";$("mode").value="wrong";refresh();display("setupView")};
+refresh();save();display("setupView");
+})();</script></body></html>
